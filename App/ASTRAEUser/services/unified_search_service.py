@@ -7,7 +7,7 @@ from .recommendation_service import rank_candidates_with_aire
 def execute_smart_search(category: str, q1: str, q2: str, limit: int = 12) -> dict:
     """
     Full search pipeline:
-    1. Provider search (mock + ChromaDB fallback)
+    1. Active offers from the Atlas catalog
     2. ASTRAE Score computation
     3. AIRE ML ranking overlay
     """

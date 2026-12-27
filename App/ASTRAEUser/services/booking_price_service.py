@@ -31,15 +31,9 @@ def resolve_booking_prices(platform, category, item_title, q1='', q2='', event=N
         if item.get('platform', '').lower().strip() != platform_l:
             continue
         item_title_val = (item.get('item_title') or '').lower()
-        if title_l in item_title_val or item_title_val in title_l:
+        if title_l and title_l == item_title_val.strip():
             best_match = item
             break
-
-    if not best_match:
-        for item in output.get('all_results', []):
-            if item.get('platform', '').lower().strip() == platform_l:
-                best_match = item
-                break
 
     if not best_match:
         return None

@@ -1,84 +1,30 @@
-"""
-Provider registry — maps categories to platform providers.
-Falls back to ChromaDB/ML pipeline when available, else uses mock providers.
-"""
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import List, Dict
-from .mock_providers import (
-    MockRideProvider, MockFoodProvider, MockGroceryProvider,
-    MockShoppingProvider, MockMedicineProvider,
-)
+"""Search the published Atlas catalog. Never substitute estimated partner quotes."""
+from django.db.models import Q
+from django.utils import timezone
+from ASTRAEUser.models import Deal
 from .base import NormalizedResult
-
-CATEGORY_PLATFORMS: Dict[str, List[str]] = {
-    'ride': ['Uber', 'Ola', 'Rapido'],
-    'food': ['Swiggy', 'Zomato'],
-    'grocery': ['BigBasket', 'Zepto', 'Blinkit'],
-    'shopping': ['Amazon', 'Flipkart', 'Myntra', 'Ajio'],
-    'fashion': ['Myntra', 'Ajio'],
-    'beauty': ['Nykaa'],
-    'medicine': ['Netmeds', 'PharmEasy', 'Apollo Pharmacy'],
-    'ecommerce': ['Amazon', 'Flipkart'],
-}
-
-_PROVIDER_CLASSES = {
-    'ride': MockRideProvider,
-    'food': MockFoodProvider,
-    'grocery': MockGroceryProvider,
-    'shopping': MockShoppingProvider,
-    'fashion': MockShoppingProvider,
-    'beauty': MockShoppingProvider,
-    'medicine': MockMedicineProvider,
-    'ecommerce': MockShoppingProvider,
-}
-
-
-def get_providers_for_category(category: str) -> list:
-    platforms = CATEGORY_PLATFORMS.get(category, CATEGORY_PLATFORMS['shopping'])
-    cls = _PROVIDER_CLASSES.get(category, MockShoppingProvider)
-    return [cls(p) for p in platforms]
 
 
 def search_all_providers(category: str, q1: str, q2: str, limit: int = 10) -> dict:
-    """Search all providers in parallel; returns results and per-platform errors."""
-    providers = get_providers_for_category(category)
+    offers = Deal.objects.filter(
+        Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()),
+        category=category, is_active=True, is_demo=False, final_price__gt=0,
+    )
+    query = (q2 or q1).strip()
+    if not query or len(query) > 255:
+        return {"results": [], "errors": []}
+    offers = offers.filter(Q(title__icontains=query) | Q(description__icontains=query))
+    if category == "ride" and q1 and q2:
+        offers = offers.filter(Q(title__icontains=q1) | Q(description__icontains=q1))
     results = []
-    errors = []
-
-    def _fetch(provider):
-        try:
-            if not provider.is_available():
-                return [], provider.unavailable_message()
-            return [r.to_dict() for r in provider.search(q1, q2)], None
-        except Exception as e:
-            return [], str(e)
-
-    with ThreadPoolExecutor(max_workers=min(len(providers), 6)) as pool:
-        futures = {pool.submit(_fetch, p): p for p in providers}
-        for fut in as_completed(futures):
-            provider = futures[fut]
-            items, err = fut.result()
-            if err:
-                errors.append({'platform': provider.platform_name, 'error': err})
-            results.extend(items)
-
-    # Also try ChromaDB pipeline if available
-    chroma_results = _try_chroma_search(category, q1, q2, limit)
-    if chroma_results:
-        seen = {(r['platform'], r['item_title']) for r in results}
-        for r in chroma_results:
-            key = (r['platform'], r['item_title'])
-            if key not in seen:
-                results.append(r)
-                seen.add(key)
-
-    return {'results': results[:limit * 3], 'errors': errors}
-
-
-def _try_chroma_search(category: str, q1: str, q2: str, limit: int) -> List[dict]:
-    try:
-        from ..comparison_service import execute_unified_search
-        output = execute_unified_search(category, q1, q2, limit=limit)
-        return output.get('all_results', [])
-    except Exception:
-        return []
+    for offer in offers.order_by("final_price", "pk")[:max(1, min(limit, 50))]:
+        price = float(offer.final_price)
+        original = max(price, float(offer.original_price))
+        results.append(NormalizedResult(
+            platform=offer.platform_name, item_title=offer.title, category=offer.category,
+            original_price=original, final_price=price, discount=round(original-price, 2),
+            savings=round(original-price, 2), rating=float(offer.rating), eta_mins=0,
+            cashback=float(offer.cashback), coupon=offer.coupon_code, badge="Catalog",
+            metadata={"deal_id": str(offer.pk), "source": "catalog"},
+        ).to_dict())
+    return {"results": results, "errors": []}

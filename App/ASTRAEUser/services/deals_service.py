@@ -7,7 +7,7 @@ from .astrae_score_service import compute_astrae_scores
 
 def get_deals(filters: dict = None, sort_by: str = 'best_deal') -> list:
     filters = filters or {}
-    qs = Deal.objects.filter(is_active=True)
+    qs = Deal.objects.filter(Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()), is_active=True, is_demo=False)
 
     if filters.get('category'):
         qs = qs.filter(category=filters['category'])

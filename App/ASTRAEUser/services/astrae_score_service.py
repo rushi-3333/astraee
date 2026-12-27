@@ -63,7 +63,7 @@ def compute_astrae_scores(candidates: list) -> list:
         elif fp < avg_price:
             savings_vs_avg = round(avg_price - fp, 2)
             reasons.append(f'₹{savings_vs_avg} cheaper than the average option')
-        if c.get('eta_mins', 999) <= min_e:
+        if c.get('eta_mins') and c['eta_mins'] <= min_e:
             reasons.append('Fastest estimated delivery/pickup')
         if c.get('rating', 0) >= max_r:
             reasons.append('Highest rated option')
@@ -102,7 +102,7 @@ def get_comparison_highlights(candidates: list) -> dict:
     by_score = max(candidates, key=lambda x: x.get('astrae_score', 0))
     return {
         'best_price': by_price.get('platform'),
-        'fastest': by_eta.get('platform'),
+        'fastest': by_eta.get('platform') if by_eta.get('eta_mins') else None,
         'best_rated': by_rating.get('platform'),
         'best_overall': by_score.get('platform'),
         'recommended': by_score,
