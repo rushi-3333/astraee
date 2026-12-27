@@ -36,7 +36,7 @@ ALLOWED_HOSTS = [
 ]
 if ON_VERCEL:
     ALLOWED_HOSTS += [host for host in (os.getenv("VERCEL_URL"), os.getenv("VERCEL_BRANCH_URL"),
-        os.getenv("VERCEL_PROJECT_PRODUCTION_URL"), "astraee-rushi16.vercel.app",
+        os.getenv("VERCEL_PROJECT_PRODUCTION_URL"), "astraee.vercel.app", "astraee-rushi16.vercel.app",
         "astraee-git-main-rushi16.vercel.app") if host]
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
@@ -48,7 +48,7 @@ LOGIN_URL = '/loginn/'
 LOGIN_REDIRECT_URL = '/ASTRAEUser/userhome/'
 
 # Demo mode — simulated external data clearly labeled
-ASTRAE_DEMO_MODE = os.getenv("ASTRAE_DEMO_MODE", str(DEBUG)).lower() in ("1", "true", "yes")
+ASTRAE_DEMO_MODE = os.getenv("ASTRAE_DEMO_MODE", "false").lower() in ("1", "true", "yes")
 
 # Application definition
 
@@ -98,23 +98,19 @@ WSGI_APPLICATION = 'ASTRAE.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
-}
-
-
-if os.getenv("DATABASE_URL"):
-    import dj_database_url
-    DATABASES["default"] = dj_database_url.parse(
-        os.environ["DATABASE_URL"], conn_max_age=0, ssl_require=ON_VERCEL)
-    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
-elif ON_VERCEL:
-    # Never create an empty, per-instance SQLite database on the deployment.
+MONGO_URI = os.getenv("MONGO_URI")
+if MONGO_URI:
+    from urllib.parse import urlsplit
+    if urlsplit(MONGO_URI).path != "/rushi_astrae":
+        raise ImproperlyConfigured("Select the dedicated rushi_astrae database.")
+    DATABASES = {"default": {"ENGINE": "django_mongodb_backend",
+        "NAME": "rushi_astrae", "HOST": MONGO_URI,
+        "OPTIONS": {"serverSelectionTimeoutMS": 6000, "maxPoolSize": 8}}}
+    INSTALLED_APPS[:3] = ["ASTRAE.apps.Admin", "ASTRAE.apps.Auth", "ASTRAE.apps.ContentTypes"]
+    MIGRATION_MODULES = {label: None for label in
+        ["admin", "auth", "contenttypes", "sessions", "ASTRAEUser", "ASTRAEAdmin"]}
+else:
     DATABASES = {"default": {"ENGINE": "django.db.backends.dummy"}}
-
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
@@ -163,4 +159,4 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = 'django_mongodb_backend.fields.ObjectIdAutoField'

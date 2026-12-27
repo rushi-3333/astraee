@@ -778,10 +778,10 @@ def add_coupon(request):
         discount_text=discount_text,
         face_value=face_value,
         expiry_date=date.today() + timedelta(days=days),
-        status='verified',
-        is_demo=True,
+        status='pending_verification',
+        is_demo=False,
     )
-    messages.success(request, 'Coupon added and verified (demo mode).')
+    messages.success(request, 'Coupon submitted. Verification is pending.')
     return redirect('usercoupons')
 
 
@@ -852,7 +852,7 @@ def create_price_alert(request):
         current_price=current,
         alert_type=request.POST.get('alert_type', 'price_drop'),
     )
-    messages.success(request, 'Alert created! You will be notified when triggered (demo mode).')
+    messages.success(request, 'Price alert saved.')
     return redirect('useralerts')
 
 

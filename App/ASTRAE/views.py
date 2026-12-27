@@ -1,3 +1,6 @@
+import os
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.shortcuts import render, redirect
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate, login, logout
@@ -63,6 +66,17 @@ def user_registration(request):
         first_name = request.POST.get('first_name')
         last_name = request.POST.get('last_name')
 
+        if os.getenv("SAMPLE_ONLY") == "1":
+            messages.error(request, "Registration is closed on this installation.")
+            return redirect("loginn")
+        if not username or not password or not email:
+            messages.error(request, "Enter your name, email and password.")
+            return redirect("register")
+        try:
+            validate_password(password)
+        except ValidationError as exc:
+            messages.error(request, exc.messages[0])
+            return redirect("register")
         # Check if passwords match
         if password != confirm_password:
             messages.error(request, "Passwords do not match.")
@@ -83,17 +97,12 @@ def user_registration(request):
             username=username,
             email=email,
             password=password,
-            first_name=first_name,
-            last_name=last_name
+            first_name=first_name or "",
+            last_name=last_name or "", is_active=False
         )
-        if getattr(settings, 'ASTRAE_DEMO_MODE', True):
-            user.is_active = True
-            user.save()
-            messages.success(request, "Registration successful! You can log in now.")
-        else:
-            user.is_active = False
-            user.save()
-            messages.success(request, "Registration successful! Please wait for admin approval.")
+        user.is_active = False
+        user.save()
+        messages.success(request, "Registration received. An administrator must approve your account.")
         return redirect('loginn')
 
     return render(request, 'registerpage.html')
