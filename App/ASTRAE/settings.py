@@ -21,7 +21,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 from django.core.exceptions import ImproperlyConfigured
 
-DEBUG = os.getenv("DJANGO_DEBUG", "true").lower() in ("1", "true", "yes")
+ON_VERCEL = os.getenv("VERCEL") == "1"
+DEBUG = os.getenv("DJANGO_DEBUG", "false" if ON_VERCEL else "true").lower() in ("1", "true", "yes")
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     if not DEBUG:
@@ -33,7 +34,14 @@ ALLOWED_HOSTS = [
         "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]"
     ).split(",") if host.strip()
 ]
-if not DEBUG and ("*" in ALLOWED_HOSTS or not os.getenv("DJANGO_ALLOWED_HOSTS")):
+if ON_VERCEL:
+    ALLOWED_HOSTS += [host for host in (os.getenv("VERCEL_URL"), os.getenv("VERCEL_BRANCH_URL"),
+        os.getenv("VERCEL_PROJECT_PRODUCTION_URL"), "astraee-rushi16.vercel.app",
+        "astraee-git-main-rushi16.vercel.app") if host]
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+if not DEBUG and ("*" in ALLOWED_HOSTS or not (ON_VERCEL or os.getenv("DJANGO_ALLOWED_HOSTS"))):
     raise ImproperlyConfigured("Set DJANGO_ALLOWED_HOSTS to specific deployment hosts.")
 
 LOGIN_URL = '/loginn/'
@@ -58,6 +66,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -97,6 +106,16 @@ DATABASES = {
 }
 
 
+if os.getenv("DATABASE_URL"):
+    import dj_database_url
+    DATABASES["default"] = dj_database_url.parse(
+        os.environ["DATABASE_URL"], conn_max_age=0, ssl_require=ON_VERCEL)
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+elif ON_VERCEL:
+    # Never create an empty, per-instance SQLite database on the deployment.
+    DATABASES = {"default": {"ENGINE": "django.db.backends.dummy"}}
+
+
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
@@ -131,7 +150,7 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static'),]
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 

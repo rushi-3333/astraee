@@ -118,7 +118,7 @@ You should see `(venv)` in your terminal prompt.
 
 ```powershell
 pip install --upgrade pip
-pip install -r requirements.txt
+pip install -r requirements-ml.txt
 ```
 
 This installs Django and all required packages listed above.
@@ -334,7 +334,7 @@ Astrae Unified Multi-Service Comparison and Rewards Marketplace/
 | Problem | Solution |
 |---------|----------|
 | `'python' is not recognized` | Install Python 3.12+ and add it to PATH, or use `py -3.12` on Windows |
-| `ModuleNotFoundError: django` | Activate `venv` and run `pip install -r requirements.txt` |
+| `ModuleNotFoundError: django` | Activate `venv` and run `pip install -r requirements-ml.txt` |
 | `No module named 'ASTRAE'` | Run commands from the **`App`** folder, not project root |
 | Login fails for new user | In demo mode, registration is auto-active; or use `demo` / `demo123` |
 | Empty search results | Run `python manage.py seed_demo_data` |
@@ -360,3 +360,7 @@ The app does **not** present demo prices or offers as confirmed live data.
 
 Academic / educational project — © 2026 ASTRAE Team.
 
+
+## Hosting Django on Vercel
+
+Set a server-only DJANGO_SECRET_KEY and DATABASE_URL for the existing PostgreSQL database with the application migrations applied. The deployment defaults to debug off and account approval enabled. GET /api/health returns 503 until the required database tables are readable. No database is provisioned or seeded during a deployment. Use requirements-ml.txt locally for CatBoost model inference. The standard hosted bundle keeps AIRE ranking and uses the existing price calculations when CatBoost is unavailable.

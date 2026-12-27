@@ -35,3 +35,6 @@ class ComparisonTests(TestCase):
         self.assertIn("_auth_user_id", self.client.session)
         self.client.get(reverse("user_logout"))
         self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_health_checks_migrated_tables(self):
+        self.assertEqual(self.client.get("/api/health").status_code, 200)

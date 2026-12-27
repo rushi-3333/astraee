@@ -16,12 +16,14 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from ASTRAE.health import health
 from django.conf import settings
 from django.conf.urls.static import static
 
 from ASTRAE.views import landingpage, loginn, register, user_login, user_registration, user_logout
 
 urlpatterns = [
+    path('api/health', health),
     path('admin/', admin.site.urls),
     path('ASTRAEUser/', include('ASTRAEUser.urls')),
     path('ASTRAEAdmin/', include('ASTRAEAdmin.urls')),

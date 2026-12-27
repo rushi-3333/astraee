@@ -22,7 +22,7 @@ def process_booking(user, platform, category, item_title, final_price,
     if coupon_disc > 0:
         fp = max(Decimal('0'), fp - coupon_disc)
     base_discount = Decimal(str(discount))
-    savings = max(Decimal('0'), op - fp) + Decimal(str(cashback)) + coupon_disc
+    savings = max(Decimal('0'), op - fp) + Decimal(str(cashback))
 
     order = Order.objects.create(
         user=user,
