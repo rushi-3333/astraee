@@ -19,24 +19,28 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-7m3f&1on6)c2(e$5=t318y%*^awblk(ammju+mlpe(ooy--=-)',
-)
+from django.core.exceptions import ImproperlyConfigured
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() in ('1', 'true', 'yes')
+DEBUG = os.getenv("DJANGO_DEBUG", "true").lower() in ("1", "true", "yes")
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured("Set DJANGO_SECRET_KEY when debug mode is off.")
+    SECRET_KEY = "local-example-only-do-not-deploy"
 
 ALLOWED_HOSTS = [
-    h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '*').split(',') if h.strip()
+    host.strip() for host in os.getenv(
+        "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]"
+    ).split(",") if host.strip()
 ]
+if not DEBUG and ("*" in ALLOWED_HOSTS or not os.getenv("DJANGO_ALLOWED_HOSTS")):
+    raise ImproperlyConfigured("Set DJANGO_ALLOWED_HOSTS to specific deployment hosts.")
 
 LOGIN_URL = '/loginn/'
 LOGIN_REDIRECT_URL = '/ASTRAEUser/userhome/'
 
 # Demo mode — simulated external data clearly labeled
-ASTRAE_DEMO_MODE = True
+ASTRAE_DEMO_MODE = os.getenv("ASTRAE_DEMO_MODE", str(DEBUG)).lower() in ("1", "true", "yes")
 
 # Application definition
 

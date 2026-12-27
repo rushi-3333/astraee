@@ -186,6 +186,12 @@ Then open **http://127.0.0.1:8080/**
 
 ---
 
+## Environment settings
+
+A fresh checkout creates a local database through migrations. Run the seed command above on a development database only. The generated SQLite file and Python caches stay out of version control.
+
+When deploying Django, set `DJANGO_DEBUG=false`, a private `DJANGO_SECRET_KEY` and a comma-separated `DJANGO_ALLOWED_HOSTS` list. Set `ASTRAE_DEMO_MODE=false` to require account approval. Provider data remains simulated. Use persistent storage, HTTPS and a production WSGI or ASGI server.
+
 ## Demo Login
 
 After running `seed_demo_data`, use this account for instant access (no admin approval needed):
