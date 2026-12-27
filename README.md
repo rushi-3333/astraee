@@ -1,5 +1,7 @@
 # ASTRAE — Unified Multi-Service Comparison and Rewards Marketplace
 
+**[Interactive sample](https://rushi-3333.github.io/Rushi-Protfolio/demos/astrae/)** · Compare sample offers and inspect the six weighted factors. Prices are illustrative. Run `python manage.py test` in App to check registration, sign-in and scoring against a separate test database.
+
 > **One Search. Every Better Choice.**
 
 ASTRAE is a Django web application that lets users **search once**, **compare prices and offers** across multiple platforms (rides, food, grocery, shopping, fashion, beauty, medicine), **book** the best option, **earn rewards**, **use or trade coupons**, and **track savings**.
@@ -351,3 +353,4 @@ The app does **not** present demo prices or offers as confirmed live data.
 ## License
 
 Academic / educational project — © 2026 ASTRAE Team.
+

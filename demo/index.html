@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTRAE · Rushi Manala</title>
+<style>
+:root{--ink:#142b38;--accent:#00695d;--line:#d6dfdf;--soft:#f2f6f6}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,sans-serif;color:var(--ink);background:var(--soft)}
+header,main,footer{width:min(900px,92%);margin:auto}header,footer,.row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between}
+header{padding:23px 0;border-bottom:1px solid var(--line)}header strong{font-size:19px;letter-spacing:-.5px}
+a{color:var(--accent);font-weight:650;text-underline-offset:4px}
+small{font:700 12px/1.6 ui-monospace,monospace;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent)}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.1;letter-spacing:-.04em;margin:10px 0 15px;max-width:750px}
+h2{font-size:21px;line-height:1.35;letter-spacing:-.02em;margin:0 0 12px}
+p{margin:6px 0 14px}main{padding:42px 0 25px}main>p{max-width:700px;color:#48616d;margin-bottom:28px}
+section{background:white;border-radius:18px;border:1px solid var(--line);padding:clamp(16px,4vw,32px);box-shadow:0 8px 24px #0c293505}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:18px}
+label{font-weight:650;display:block;margin-bottom:8px}input,select,textarea,button{font:inherit;border-radius:10px;padding:11px 14px}
+input,select,textarea{width:100%;color:var(--ink);border:1px solid #a5b9c1;background:#fbfcfc;margin:4px 0 10px;font-weight:400}
+textarea{min-height:145px;resize:vertical}button{border:0;background:var(--accent);color:white;font-weight:650;cursor:pointer}
+button:hover{filter:brightness(.88)}button.alt{color:var(--accent);background:var(--soft)}
+input[type=radio],input[type=checkbox]{width:auto;margin:0 10px 0 0;accent-color:var(--accent)}
+.item{display:block;padding:14px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.metric{font-size:34px;font-weight:750;letter-spacing:-1px;color:var(--accent)}
+progress{display:block;width:100%;height:15px;accent-color:var(--accent);margin:10px 0}
+.note,footer{font-size:14px;color:#506875}footer{padding:0 0 30px}button:disabled{opacity:.55;cursor:default}
+[hidden]{display:none!important}:focus-visible{outline:3px solid #d98f19;outline-offset:3px}
+</style></head>
+<body>
+<header><strong>ASTRAE</strong><a href="https://github.com/rushi-3333/astraee">View source ↗</a></header>
+<main><small>Interactive sample · Offer comparison</small>
+<h1>Which offer fits your day?</h1><p>Compare fictional quotes. Switch coupons on and off, then sort by cost, time or the weighted score. Cashback is shown separately from what you pay.</p>
+
+<section><div class="row"><label>Service<select id="service"><option>Food delivery</option><option>Cab ride</option><option>Shopping</option></select></label>
+<label>Sort by<select id="sort"><option>ASTRAE score</option><option>Lowest price</option><option>Fastest</option></select></label>
+<label><input id="coupon" type="checkbox" checked>Apply coupons</label></div>
+<div id="offers" aria-live="polite"></div>
+<p class="note">Score weights · price 30%, rating 20%, discount 15%, speed 15%, cashback 10% and coupon availability 10%. Scores are relative to this set of offers.</p></section>
+</main>
+<footer><span>Browser only · No data sent to a server</span><a href="https://rushi-3333.github.io/Rushi-Protfolio/#projects">More projects ↗</a></footer>
+<script>
+const el = id => document.getElementById(id);
+
+const quotes=[
+ [[275,50,8,4.4,30],[244,10,15,4.8,18],[232,0,4,4.5,25]],
+ [[340,70,0,4.3,8],[310,15,12,4.9,4],[290,30,8,4.5,11]],
+ [[2100,260,50,4.2,3],[1999,100,120,4.7,2],[1930,0,60,4.9,1]]
+];
+function compare(){
+  const index=el('service').selectedIndex;
+  const offers=quotes[index].map(([base,d,back,rating,time],i)=>{
+    const discount=el('coupon').checked?d:0;
+    return {name:['Indigo','Coral','Forest'][i],price:base-discount,discount,back,rating,time};
+  });
+  function norm(o,key,invert=false){
+    const values=offers.map(c=>c[key]),min=Math.min(...values),max=Math.max(...values);
+    if(min===max)return 100;
+    const score=100*(o[key]-min)/(max-min);
+    return invert?100-score:score;
+  }
+  for(const o of offers){
+    const total=.30*norm(o,'price',true)+.15*norm(o,'discount')+.1*norm(o,'back')
+      +.2*norm(o,'rating')+.15*norm(o,'time',true)+(o.discount?10:3);
+    o.score=Math.round(total);
+  }
+  offers.sort([(a,b)=>b.score-a.score,(a,b)=>a.price-b.price,(a,b)=>a.time-b.time][el('sort').selectedIndex]);
+  el('offers').innerHTML=offers.map(o=>`<div class="item"><div class="row"><h2>${o.name}</h2><b>₹${o.price} · ${o.time} ${index===2?'day(s)':'min'}</b></div>
+  <progress value="${o.score}" max="100"></progress><p>Score ${o.score}/100 · ★ ${o.rating} · ₹${o.discount} off · ₹${o.back} cashback</p></div>`).join('');
+}
+document.onchange=compare;compare();
+</script>
+</body>
+</html>

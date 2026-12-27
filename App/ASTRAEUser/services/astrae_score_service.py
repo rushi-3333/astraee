@@ -44,7 +44,7 @@ def compute_astrae_scores(candidates: list) -> list:
         cashback_score = _normalize(c.get('cashback', 0), min_cb, max_cb)
         rating_score = _normalize(c.get('rating', 4.0), min_r, max_r)
         delivery_score = _normalize(c.get('eta_mins', 30), min_e, max_e, invert=True)
-        coupon_score = 100.0 if c.get('coupon') or c.get('coupon_discount', 0) > 0 else 30.0
+        coupon_score = 100.0 if c.get('coupon') or c.get('coupon_code') or c.get('coupon_discount', 0) > 0 else 30.0
 
         total = (
             price_score * WEIGHTS['price']
@@ -73,8 +73,8 @@ def compute_astrae_scores(candidates: list) -> list:
             reasons.append(f'₹{c.get("discount", c.get("coupon_discount", 0))} discount applied')
         if c.get('coupon') or c.get('coupon_code'):
             reasons.append('Coupon available on this option')
-        if c.get('astrae_score', 0) >= 85:
-            reasons.append('Top ASTRAE Score in this comparison')
+        if astrae_score >= 85:
+            reasons.insert(0, 'High ASTRAE Score (85 or above)')
 
         copy = dict(c)
         copy['astrae_score'] = astrae_score
