@@ -1,5 +1,7 @@
 # ASTRAE
 
+[Open astraee](https://astraee.vercel.app/) · Sign-in requires a private account. This installation keeps public registration closed.
+
 Django application for comparing offers, saving items, booking events and managing coupons and rewards. The Atlas migration uses the Django MongoDB backend, ObjectId routes and Django authentication. Customer and staff views are separate.
 
 ## Local setup
@@ -14,4 +16,4 @@ Only on an empty, dedicated QA database set SAMPLE_ONLY=1 and run `python seed_s
 
 ## Deployment
 
-Use the App directory, set the server variables on the host and run `python manage.py collectstatic --noinput`. Serve ASTRAE.wsgi:application. Recheck health, both dashboards and persistence. Production Atlas access, provider-backed pricing and coupon verification are pending. Never claim a partner booking based solely on a local record.
+Use the App directory, set the server variables on the host and run `python manage.py collectstatic --noinput`. Serve ASTRAE.wsgi:application. Recheck health, both dashboards and persistence. Provider-backed pricing and coupon verification are pending. Never claim a partner booking based solely on a local record.
