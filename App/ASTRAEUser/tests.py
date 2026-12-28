@@ -38,3 +38,40 @@ class ComparisonTests(TestCase):
 
     def test_health_checks_migrated_tables(self):
         self.assertEqual(self.client.get("/api/health").status_code, 200)
+
+
+class WishlistAlertTests(TestCase):
+    def test_entered_target_overrides_default_discount(self):
+        from decimal import Decimal
+        from django.contrib.auth.models import User
+        from .models import PriceAlert, WishlistItem
+
+        user = User.objects.create_user(username="alert-test")
+        self.client.force_login(user)
+        for submitted, expected in [("195.25", "195.25"), ("", "270.00")]:
+            with self.subTest(submitted=submitted):
+                item = WishlistItem.objects.create(
+                    user=user, title="Headphones", current_price=Decimal("300.00"),
+                )
+                response = self.client.post(
+                    reverse("wishlist_create_alert", args=[item.pk]),
+                    {"target_price": submitted},
+                )
+                self.assertRedirects(response, reverse("userwishlist"), fetch_redirect_response=False)
+                alert = PriceAlert.objects.get(user=user, wishlist_item=item)
+                self.assertEqual(alert.target_price, Decimal(expected))
+
+    def test_alert_without_optional_current_price(self):
+        from decimal import Decimal
+        from django.contrib.auth.models import User
+        from .models import PriceAlert
+
+        user = User.objects.create_user(username="price-test")
+        self.client.force_login(user)
+        response = self.client.post(reverse("create_price_alert"), {
+            "title": "Headphones", "current_price": "", "target_price": "100.00",
+        })
+        self.assertRedirects(response, reverse("useralerts"), fetch_redirect_response=False)
+        alert = PriceAlert.objects.get(user=user)
+        self.assertEqual(alert.target_price, Decimal("100.00"))
+        self.assertEqual(alert.current_price, Decimal("110.00"))

@@ -11,7 +11,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST, require_GET
 from datetime import timedelta, date, datetime
 import json
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from .models import (
     Order, Reward, UserCoupon, Deal, WishlistItem, PriceAlert,
@@ -850,9 +850,11 @@ def useralerts(request):
 @require_POST
 def create_price_alert(request):
     try:
-        target = float(request.POST.get('target_price', 0))
-        current = float(request.POST.get('current_price', 0) or 0)
-    except ValueError:
+        target = Decimal(request.POST.get('target_price', '0'))
+        current = Decimal(request.POST.get('current_price') or '0')
+        if not target.is_finite() or not current.is_finite():
+            raise InvalidOperation
+    except InvalidOperation:
         messages.error(request, 'Please enter valid prices.')
         return redirect('useralerts')
     create_alert(
@@ -881,9 +883,12 @@ def delete_price_alert(request, alert_id):
 def wishlist_create_alert(request, item_id):
     item = get_object_or_404(WishlistItem, id=item_id, user=request.user)
     try:
-        target = float(request.POST.get('target_price', item.current_price * 0.9))
-    except (ValueError, TypeError):
-        target = float(item.current_price) * 0.9 if item.current_price else 0
+        target = Decimal(request.POST.get('target_price') or item.current_price * Decimal('0.9'))
+        if not target.is_finite():
+            raise InvalidOperation
+    except InvalidOperation:
+        messages.error(request, 'Please enter a valid price.')
+        return redirect('userwishlist')
     if PriceAlert.objects.filter(user=request.user, wishlist_item=item).exists():
         messages.error(request, 'An alert already exists for this watchlist item.')
         return redirect('userwishlist')
@@ -893,7 +898,7 @@ def wishlist_create_alert(request, item_id):
         target_price=target,
         platform=item.platform,
         category=item.category or 'shopping',
-        current_price=float(item.current_price or 0),
+        current_price=item.current_price,
         alert_type='price_drop',
         wishlist_item=item,
     )
