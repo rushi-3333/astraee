@@ -1,6 +1,11 @@
 import os
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.db import connection, IntegrityError
+from django.views.decorators.http import require_POST
+from functools import lru_cache
+from pymongo.errors import DuplicateKeyError
 from django.shortcuts import render, redirect
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate, login, logout
@@ -56,56 +61,55 @@ def user_login(request):
 
     return render(request, 'loginpage.html')
 
-# Define the user registration function
+@lru_cache(maxsize=1)
+def registration_indexes():
+    # Seed accounts have no email. Only non-empty addresses must be unique.
+    connection.get_collection(User._meta.db_table).create_index(
+        "email", unique=True, name="member_email",
+        partialFilterExpression={"email": {"$gt": ""}},
+    )
+
+
+@require_POST
 def user_registration(request):
-    if request.method == "POST":
-        username = request.POST.get('username')
-        email = request.POST.get('email')
-        password = request.POST.get('password')
-        confirm_password = request.POST.get('confirm_password')
-        first_name = request.POST.get('first_name')
-        last_name = request.POST.get('last_name')
+    def reject(reason):
+        messages.error(request, reason)
+        return redirect("register")
 
-        if os.getenv("SAMPLE_ONLY") == "1":
-            messages.error(request, "Registration is closed on this installation.")
-            return redirect("loginn")
-        if not username or not password or not email:
-            messages.error(request, "Enter your name, email and password.")
-            return redirect("register")
-        try:
-            validate_password(password)
-        except ValidationError as exc:
-            messages.error(request, exc.messages[0])
-            return redirect("register")
-        # Check if passwords match
-        if password != confirm_password:
-            messages.error(request, "Passwords do not match.")
-            return redirect('register')
+    if os.getenv("REGISTRATION_CLOSED") == "1":
+        return reject("Registration is temporarily unavailable.")
+    username = User.normalize_username(request.POST.get("username", "").strip())
+    email = request.POST.get("email", "").strip().lower()
+    password = request.POST.get("password", "")
+    if password != request.POST.get("confirm_password"):
+        return reject("Passwords do not match.")
+    if not username or not email or not password:
+        return reject("Enter your username, email and password.")
+    if len(password) > 128:
+        return reject("Use 128 password characters or fewer.")
+    user = User(username=username, email=email, is_active=True,
+                first_name=request.POST.get("first_name", "").strip(),
+                last_name=request.POST.get("last_name", "").strip())
+    try:
+        validate_email(email)
+        for field in ("username", "email", "first_name", "last_name"):
+            User._meta.get_field(field).clean(getattr(user, field), user)
+        validate_password(password, user)
+    except ValidationError as exc:
+        return reject(exc.messages[0])
+    registration_indexes()
+    if User.objects.filter(username=username).exists():
+        return reject("Username already exists. Choose another or sign in.")
+    if User.objects.filter(email=email).exists():
+        return reject("Email already registered. Please sign in.")
+    user.set_password(password)
+    try:
+        user.save(force_insert=True)
+    except (IntegrityError, DuplicateKeyError):
+        return reject("Username or email already registered. Please sign in.")
+    messages.success(request, "Account created. Sign in with your username and password.")
+    return redirect("loginn")
 
-        # Check if username already exists
-        if User.objects.filter(username=username).exists():
-            messages.error(request, "Username already exists.")
-            return redirect('register')
-
-        # Check if email already exists
-        if User.objects.filter(email=email).exists():
-            messages.error(request, "Email already exists.")
-            return redirect('register')
-
-        # Create the user with is_active set to False
-        user = User.objects.create_user(
-            username=username,
-            email=email,
-            password=password,
-            first_name=first_name or "",
-            last_name=last_name or "", is_active=False
-        )
-        user.is_active = False
-        user.save()
-        messages.success(request, "Registration received. An administrator must approve your account.")
-        return redirect('loginn')
-
-    return render(request, 'registerpage.html')
 
 # Define the logout function
 def user_logout(request):

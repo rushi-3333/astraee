@@ -643,7 +643,19 @@ def update_profile(request):
         user = request.user
         user.first_name = request.POST.get('first_name', '').strip()
         user.last_name = request.POST.get('last_name', '').strip()
-        user.email = request.POST.get('email', '').strip()
+        from django.core.exceptions import ValidationError
+        from django.core.validators import validate_email
+        address = request.POST.get("email", user.email).strip().lower()
+        if address != user.email:
+            try:
+                validate_email(address)
+            except ValidationError:
+                messages.error(request, "Enter a valid email address.")
+                return redirect("userprofile")
+            if user._meta.model.objects.filter(email=address).exists():
+                messages.error(request, "Email already registered.")
+                return redirect("userprofile")
+            user.email = address
         new_password = request.POST.get('new_password', '').strip()
         current_password = request.POST.get('current_password', '').strip()
 

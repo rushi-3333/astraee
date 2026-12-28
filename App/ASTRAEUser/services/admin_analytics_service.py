@@ -1,6 +1,5 @@
 """Admin dashboard analytics."""
 import json
-from django.contrib.auth.models import User
 from django.db.models import Count, Sum
 from django.utils import timezone
 from datetime import timedelta
@@ -10,22 +9,25 @@ from ASTRAEUser.models import (
 )
 
 
-def get_admin_dashboard_metrics():
-    users = User.objects.filter(is_staff=False, is_superuser=False)
+def get_admin_dashboard_metrics(users):
+    user_ids = list(users.values_list("id", flat=True))
+    def visible(model):
+        return model.objects.filter(user_id__in=user_ids)
+
     active_users = users.filter(is_active=True).count()
     total_users = users.count()
-    total_orders = Order.objects.count()
-    total_coupons = UserCoupon.objects.count()
-    marketplace_listed = UserCoupon.objects.filter(is_for_sale=True, is_used=False, status='listed').count()
-    total_searches = SearchHistory.objects.count()
-    rewards_distributed = Reward.objects.filter(points_earned__gt=0).aggregate(
+    total_orders = visible(Order).count()
+    total_coupons = visible(UserCoupon).count()
+    marketplace_listed = visible(UserCoupon).filter(is_for_sale=True, is_used=False, status='listed').count()
+    total_searches = visible(SearchHistory).count()
+    rewards_distributed = visible(Reward).filter(points_earned__gt=0).aggregate(
         Sum('points_earned')
     )['points_earned__sum'] or 0
-    total_savings = float(Order.objects.aggregate(Sum('astrae_savings'))['astrae_savings__sum'] or 0)
-    coupon_sales = Reward.objects.filter(description__icontains='Sold coupon').count()
-    marketplace_activity = UserCoupon.objects.filter(status='sold').count()
+    total_savings = float(visible(Order).aggregate(Sum('astrae_savings'))['astrae_savings__sum'] or 0)
+    coupon_sales = visible(Reward).filter(description__icontains='Sold coupon').count()
+    marketplace_activity = visible(UserCoupon).filter(status='sold').count()
 
-    category_counts = Order.objects.values('category').annotate(total=Count('id'))
+    category_counts = visible(Order).values('category').annotate(total=Count('id'))
     category_data = {c['category']: c['total'] for c in category_counts}
     cat_labels = ['Rides', 'Food', 'Grocery', 'Shopping', 'Fashion', 'Beauty', 'Medicine']
     cat_values = [
@@ -38,14 +40,14 @@ def get_admin_dashboard_metrics():
         category_data.get('medicine', 0),
     ]
 
-    platform_counts = Order.objects.values('platform').annotate(total=Count('id')).order_by('-total')[:8]
+    platform_counts = visible(Order).values('platform').annotate(total=Count('id')).order_by('-total')[:8]
     platform_labels = [p['platform'] for p in platform_counts]
     platform_values = [p['total'] for p in platform_counts]
 
     # Orders over last 7 days
     week_ago = timezone.now() - timedelta(days=7)
     daily_orders = {}
-    for o in Order.objects.filter(created_at__gte=week_ago):
+    for o in visible(Order).filter(created_at__gte=week_ago):
         day = o.created_at.strftime('%a')
         daily_orders[day] = daily_orders.get(day, 0) + 1
 
