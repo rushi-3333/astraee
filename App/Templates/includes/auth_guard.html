@@ -1,0 +1,51 @@
+<p id="auth-error" class="alert-error" role="alert" {% if not expired_form %}hidden{% endif %}>
+  This form expired. Please enter your details again. If this continues, allow cookies for ASTRAE.
+</p>
+<script>
+(() => {
+  const form = document.getElementById('auth-form');
+  const error = document.getElementById('auth-error');
+  const csrfCookie = () => document.cookie.match(/(?:^|;\s*)csrftoken=([a-zA-Z0-9]{32})(?:;|$)/)?.[1];
+  function setPending(pending) {
+    form.setAttribute('aria-busy', String(pending));
+    form.querySelector('button[type="submit"]').disabled = pending;
+  }
+  window.addEventListener('pageshow', () => setPending(false));
+
+  form.addEventListener('submit', async event => {
+    if (form.getAttribute('aria-busy') === 'true' ||
+        new URL(form.action).origin !== location.origin) {
+      event.preventDefault();
+      return;
+    }
+    setPending(true);
+    // Django rotates the CSRF secret on login, including in a different tab.
+    // Use the current cookie only for this same-origin authentication form.
+    const field = form.elements.namedItem('csrfmiddlewaretoken');
+    const current = csrfCookie();
+    if (current) {
+      field.value = current;
+      return;
+    }
+
+    // Cookies may have been cleared since the page loaded. Refresh once
+    // without sending any form data, then submit only if cookies work.
+    event.preventDefault();
+    try {
+      const response = await fetch('{{ refresh_url|escapejs }}', {
+        method: 'HEAD', mode: 'same-origin', cache: 'no-store'
+      });
+      if (response.ok && csrfCookie()) {
+        setPending(false);
+        form.requestSubmit();
+        return;
+      }
+      error.textContent = 'Allow cookies for ASTRAE and try again.';
+    } catch {
+      error.textContent = 'Could not connect to ASTRAE. Check your connection and try again.';
+    }
+    error.hidden = false;
+    setPending(false);
+  });
+})();
+</script>

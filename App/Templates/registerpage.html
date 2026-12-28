@@ -24,8 +24,10 @@
       {% if messages %}
       <div class="mt-4 space-y-2">{% for message in messages %}<div class="alert-error" role="alert">{{ message }}</div>{% endfor %}</div>
       {% endif %}
-      <form action="{% url 'user_registration' %}" method="POST" class="mt-6 space-y-4">
+      <form id="auth-form" action="{% url 'user_registration' %}" method="POST" class="mt-6 space-y-4">
         {% csrf_token %}
+        {% url "register" as refresh_url %}
+        {% include "includes/auth_guard.html" %}
         <div class="grid grid-cols-2 gap-3">
           <div><label class="text-sm text-muted">First name</label><input type="text" name="first_name" class="astrae-input mt-1"></div>
           <div><label class="text-sm text-muted">Last name</label><input type="text" name="last_name" class="astrae-input mt-1"></div>

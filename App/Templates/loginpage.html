@@ -32,8 +32,10 @@
         {% endfor %}
       </div>
       {% endif %}
-      <form action="{% url 'user_login' %}" method="POST" class="mt-6 space-y-4">
+      <form id="auth-form" action="{% url 'user_login' %}" method="POST" class="mt-6 space-y-4">
         {% csrf_token %}
+        {% url "loginn" as refresh_url %}
+        {% include "includes/auth_guard.html" %}
         <div>
           <label class="text-sm font-medium text-muted">Username</label>
           <input type="text" name="username" required class="astrae-input mt-1" autocomplete="username">

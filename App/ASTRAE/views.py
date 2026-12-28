@@ -3,6 +3,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import connection, IntegrityError
+from django.views.csrf import csrf_failure as default_csrf_failure
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 from functools import lru_cache
 from pymongo.errors import DuplicateKeyError
@@ -15,13 +17,29 @@ from django.conf import settings
 def landingpage(request):
     return render(request, "landingpage.html")
 
+@never_cache
+def csrf_failure(request, reason=""):
+    # A previously opened form can outlive the CSRF secret rotated at login.
+    # Reject the POST and offer a clean form. Never replay credentials.
+    template = {
+        "user_login": "loginpage.html",
+        "user_registration": "registerpage.html",
+    }.get(getattr(request.resolver_match, "url_name", None))
+    if template:
+        return render(request, template, {"expired_form": True}, status=403)
+    return default_csrf_failure(request, reason=reason)
+
+
+@never_cache
 def loginn(request):
     return render(request, "loginpage.html")
 
+@never_cache
 def register(request):
     return render(request, "registerpage.html")
 
 # Define the login function
+@never_cache
 def user_login(request):
     if request.method == "POST":
         username = request.POST.get('username')

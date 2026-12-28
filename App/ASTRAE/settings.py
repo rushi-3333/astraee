@@ -44,6 +44,7 @@ if ON_VERCEL:
 if not DEBUG and ("*" in ALLOWED_HOSTS or not (ON_VERCEL or os.getenv("DJANGO_ALLOWED_HOSTS"))):
     raise ImproperlyConfigured("Set DJANGO_ALLOWED_HOSTS to specific deployment hosts.")
 
+CSRF_FAILURE_VIEW = 'ASTRAE.views.csrf_failure'
 LOGIN_URL = '/loginn/'
 LOGIN_REDIRECT_URL = '/ASTRAEUser/userhome/'
 
