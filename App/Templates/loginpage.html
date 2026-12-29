@@ -37,12 +37,29 @@
         {% url "loginn" as refresh_url %}
         {% include "includes/auth_guard.html" %}
         <div>
-          <label class="text-sm font-medium text-muted">Username</label>
-          <input type="text" name="username" required class="astrae-input mt-1" autocomplete="username">
+          <label for="username" class="text-sm font-medium text-muted">Username</label>
+          <input type="text" id="username" name="username" required class="astrae-input mt-1" autocomplete="username">
         </div>
         <div>
-          <label class="text-sm font-medium text-muted">Password</label>
-          <input type="password" name="password" required class="astrae-input mt-1" autocomplete="current-password">
+          <label for="password" class="text-sm font-medium text-muted">Password</label>
+          <input type="password" id="password" name="password" required class="astrae-input mt-1" autocomplete="current-password">
+          <div class="flex justify-between items-center text-sm">
+            <span role="status" id="caps-warning"></span>
+            <button type="button" class="text-indigo font-semibold py-3" id="reveal" aria-controls="password">Show password</button>
+          </div>
+          <script>
+            (() => {
+              const input = document.getElementById('password');
+              const control = document.getElementById('reveal');
+              const warning = document.getElementById('caps-warning');
+              control.onclick = () => {
+                input.type = input.type === 'password' ? 'text' : 'password';
+                control.textContent = input.type === 'password' ? 'Show password' : 'Hide password';
+              };
+              input.onkeyup = e => { warning.textContent = e.getModifierState('CapsLock') ? 'Caps Lock is on' : ''; };
+              input.onblur = () => { warning.textContent = ''; };
+            })();
+          </script>
         </div>
         <button type="submit" class="btn-primary w-full">Log in</button>
       </form>
